@@ -178,12 +178,6 @@ function loadDocument(content, path) {
   updateToolbar();
 }
 
-async function newDocument() {
-  const ok = await window.inkdown.confirmDiscard();
-  if (!ok) return;
-  loadDocument('', null);
-}
-
 // ---------------------------------------------------------------------------
 // View preferences (theme, font, scale)
 // ---------------------------------------------------------------------------
@@ -498,7 +492,6 @@ function run(cmd) {
     case 'toggleFont': toggleFont(); break;
     case 'settings': openSettings(); break;
     case 'find': openFind(); break;
-    case 'new': newDocument(); break;
     default: break;
   }
 }
@@ -523,10 +516,9 @@ els.blockStyle.addEventListener('change', () => {
 
 window.inkdown.onMenu((cmd) => run(cmd));
 
-window.inkdown.onOpenPath(async ({ path, content }) => {
-  // Don't silently discard unsaved work when opening another file.
-  const ok = await window.inkdown.confirmDiscard();
-  if (!ok) return;
+window.inkdown.onOpenPath(({ path, content }) => {
+  // The main process only targets this window when it's safe to replace its
+  // content (fresh window, or an untouched untitled document).
   loadDocument(content, path);
 });
 
@@ -546,17 +538,23 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'o') { e.preventDefault(); window.inkdown.open(); }
 });
 
-// Open files dropped onto the window.
+// Open files dropped onto the window. The main process decides where each
+// one goes (this window if untouched, an existing window, or a new one).
 window.addEventListener('dragover', (e) => { e.preventDefault(); });
 window.addEventListener('drop', async (e) => {
   e.preventDefault();
-  const file = e.dataTransfer.files && e.dataTransfer.files[0];
-  if (!file) return;
-  if (/\.(md|markdown|mdown|mkd|mdx|txt)$/i.test(file.name)) {
-    const ok = await window.inkdown.confirmDiscard();
-    if (!ok) return;
-    const text = await file.text();
-    loadDocument(text, window.inkdown.getDroppedFilePath(file));
+  const files = Array.from(e.dataTransfer.files || [])
+    .filter((f) => /\.(md|markdown|mdown|mkd|mdx|txt)$/i.test(f.name));
+  for (const file of files) {
+    const path = window.inkdown.getDroppedFilePath(file);
+    if (path) {
+      await window.inkdown.openPath(path);
+    } else {
+      // No resolvable path (rare): load the content in place, as before.
+      const ok = await window.inkdown.confirmDiscard();
+      if (!ok) return;
+      loadDocument(await file.text(), null);
+    }
   }
 });
 
@@ -651,6 +649,9 @@ function saluta(nome) {
 Apri un tuo file con **⌘O** oppure trascinalo qui dentro. Buona scrittura ✦
 `;
 
-loadDocument(WELCOME, null);
-savedMarkdown = getMarkdown(); // welcome doc starts "clean"
+// The first window at launch shows the welcome document (main passes
+// ?start=welcome); every other window starts as an empty untitled document.
+const startWelcome = new URLSearchParams(location.search).get('start') === 'welcome';
+loadDocument(startWelcome ? WELCOME : '', null);
+savedMarkdown = getMarkdown(); // starting doc is "clean"
 refreshState();

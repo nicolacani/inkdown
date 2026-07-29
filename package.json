@@ -1,7 +1,7 @@
 {
   "name": "inkdown",
   "productName": "Inkdown",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "A beautiful Markdown editor for macOS",
   "author": "Foolica",
   "license": "MIT",
@@ -44,6 +44,7 @@
   "build": {
     "appId": "it.foolica.inkdown",
     "productName": "Inkdown",
+    "copyright": "Copyright © 2026 Nicola Cani Management Srl",
     "directories": {
       "output": "release"
     },

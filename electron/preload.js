@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('inkdown', {
   // Renderer-triggered actions handled by the main process.
   open: () => ipcRenderer.invoke('app:open'),
+  openPath: (filePath) => ipcRenderer.invoke('app:openPath', filePath),
   save: () => ipcRenderer.invoke('app:save'),
   saveAs: () => ipcRenderer.invoke('app:saveAs'),
   confirmDiscard: () => ipcRenderer.invoke('app:confirmDiscard'),

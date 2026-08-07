@@ -41,14 +41,21 @@ codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
 echo "    firma OK (valid on disk)"
 
-echo "==> 5/5  Ricostruisco il DMG dall'app firmata"
+echo "==> 5/6  Ricostruisco il DMG dall'app firmata"
 rm -f "$LOCAL"/release/*.dmg "$LOCAL"/release/*.blockmap
 env -u ELECTRON_RUN_AS_NODE CSC_IDENTITY_AUTO_DISCOVERY=false \
   npx electron-builder --prepackaged "$APP"
 
+echo "==> 6/6  Zip universale per l'aggiornamento in-app"
+VERSION="$(node -p "require('$LOCAL/package.json').version")"
+ZIP="$LOCAL/release/Inkdown-${VERSION}-universal-mac.zip"
+rm -f "$LOCAL"/release/*.zip
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
+
 DMG="$(ls "$LOCAL"/release/*.dmg | head -1)"
-cp "$DMG" "$SRC/"
+cp "$DMG" "$ZIP" "$SRC/"
 echo ""
-echo "✓ DMG universale pronto:"
-echo "  $SRC/$(basename "$DMG")"
-echo "  (firmato ad-hoc, non notarizzato - vedi il Leggimi dentro il DMG)"
+echo "✓ Artefatti pronti:"
+echo "  $SRC/$(basename "$DMG")   (installazione manuale)"
+echo "  $SRC/$(basename "$ZIP")   (usato da \"Controlla aggiornamenti\")"
+echo "  (firmati ad-hoc, non notarizzati - vedi il Leggimi dentro il DMG)"

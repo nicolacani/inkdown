@@ -10,25 +10,31 @@ const root = path.resolve(__dirname, '..');
 const buildDir = path.join(root, 'build');
 const iconset = path.join(buildDir, 'icon.iconset');
 
-// A warm "paper + ink" tile with the classic Markdown mark in white.
+// "Ink on paper": warm paper tile, ink drop, downward chevron in the accent
+// orange - the drop is the ink, the chevron is the "down" in Markdown.
 const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e89069"/>
-      <stop offset="1" stop-color="#c4582f"/>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfaf6"/>
+      <stop offset="1" stop-color="#eee7da"/>
     </linearGradient>
-    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#423b31"/>
+      <stop offset="1" stop-color="#171410"/>
     </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
   </defs>
-  <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="url(#bg)"/>
-  <rect x="0" y="0" width="1024" height="512" rx="228" ry="228" fill="url(#sheen)"/>
-  <g transform="translate(232,340) scale(2.6923)" fill="none" stroke="#ffffff" stroke-width="14" stroke-linejoin="round">
-    <rect x="5" y="5" width="198" height="118" rx="14" ry="14"/>
-    <path d="M30 98 V30 h20 l20 25 l20 -25 h20 v68 H90 V59 L70 84 L50 59 v39 z" fill="#ffffff" stroke="#ffffff" stroke-width="6"/>
-    <path d="M170 30 v40 h22 l-32 33 -32 -33 h22 V30 z" fill="#ffffff" stroke="#ffffff" stroke-width="6"/>
-  </g>
+  <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="url(#paper)"/>
+  <rect x="3" y="3" width="1018" height="1018" rx="225" ry="225" fill="none" stroke="#000000" stroke-opacity="0.05" stroke-width="6"/>
+  <ellipse cx="512" cy="848" rx="235" ry="30" fill="#000" opacity="0.15" filter="url(#blur)"/>
+  <path d="M 512 190
+    C 465 320, 277 425, 277 600
+    A 235 235 0 1 0 747 600
+    C 747 425, 559 320, 512 190 Z" fill="url(#ink)"/>
+  <path d="M 402 578 L 512 690 L 622 578" fill="none" stroke="#c4582f"
+    stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 const sizes = [

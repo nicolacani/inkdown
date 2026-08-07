@@ -1,5 +1,6 @@
 // Dev-only: exercise find & replace headlessly.
 const { app, BrowserWindow } = require('electron');
+require('./test-i18n-stub');
 const path = require('path');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

@@ -1,5 +1,6 @@
 // Dev-only: render dist and export a PDF to verify printToPDF + print CSS.
 const { app, BrowserWindow } = require('electron');
+require('./test-i18n-stub');
 const path = require('path');
 const fs = require('fs');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

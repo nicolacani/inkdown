@@ -1,5 +1,6 @@
 // Dev-only: round-trip a representative Markdown document through the editor.
 const { app, BrowserWindow } = require('electron');
+require('./test-i18n-stub');
 const path = require('path');
 const fs = require('fs');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

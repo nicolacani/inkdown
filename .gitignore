@@ -9,6 +9,7 @@ build/icon.iconset/
 # Distributable artifacts (shipped via GitHub Releases, not committed)
 *.dmg
 *.dmg.blockmap
+*-universal-mac.zip
 
 # macOS / logs
 .DS_Store

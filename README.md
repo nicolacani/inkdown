@@ -3,6 +3,15 @@
 Un editor di file **Markdown** per macOS dall'aspetto curato - pensato per scrivere
 e leggere `.md` con la stessa eleganza tipografica degli artifact di Claude.
 
+> **Repo privata (versione italiana).** Questa è la copia di lavoro: README in
+> italiano e commit in italiano. La versione pubblica in inglese è su
+> [github.com/nicolacani/inkdown](https://github.com/nicolacani/inkdown): stesso
+> codice (l'app è bilingue, segue la lingua di sistema), README e screenshot in
+> inglese, ed è lì che vengono pubblicate le **release** usate da "Controlla
+> aggiornamenti". Il branch locale `public` traccia la repo pubblica: dopo una
+> modifica su `main`, `git checkout public && git merge main && git push`
+> (l'unico conflitto possibile è il README), poi di nuovo `git checkout main`.
+
 <p align="center">
   <img src="assets/screenshot-light.png" width="49%" alt="Inkdown - tema chiaro" />
   <img src="assets/screenshot-dark.png" width="49%" alt="Inkdown - tema scuro" />
@@ -15,6 +24,11 @@ e leggere `.md` con la stessa eleganza tipografica degli artifact di Claude.
 
 - **Formattazione visiva in tempo reale** (WYSIWYG): vedi grassetto, corsivo, titoli,
   liste, citazioni e codice già formattati mentre scrivi, non i simboli `**` o `#`.
+- **Aggiornamenti automatici**: all'avvio l'app controlla se c'è una nuova versione
+  su GitHub (e puoi controllare a mano da **Inkdown → Controlla aggiornamenti…**);
+  la scarica e la installa da sola, senza reinstallare nulla.
+- **Italiano e inglese**: segue la lingua di sistema, con scelta manuale nelle
+  Impostazioni (⌘,).
 - **Barra strumenti** con: stile del paragrafo (Corpo / Titolo 1-4), **grassetto**,
   *corsivo*, sottolineato, ~~barrato~~, codice, evidenziatore, elenchi (puntato,
   numerato, attività con caselle), citazione, blocco di codice, linea, link.
@@ -69,8 +83,11 @@ bash scripts/make-dmg.sh
 ```
 
 Lo script costruisce in una cartella locale (fuori da iCloud, per evitare errori
-di hdiutil), firma ad-hoc in profondità l'intero bundle e ricrea il DMG firmato,
-**universale** (Intel + Apple Silicon).
+di hdiutil), firma ad-hoc in profondità l'intero bundle, ricrea il DMG firmato
+**universale** (Intel + Apple Silicon) e genera anche lo zip
+`Inkdown-x.y.z-universal-mac.zip` usato dall'aggiornamento in-app. Alla release
+su GitHub (nella repo **pubblica**) vanno allegati **entrambi**: "Controlla
+aggiornamenti" cerca l'asset `.zip` dell'ultima release.
 
 L'app non è notarizzata da Apple (la notarizzazione richiede un account
 sviluppatore a pagamento, ~99 €/anno), quindi chi la riceve segue la stessa
@@ -92,6 +109,8 @@ Struttura:
 
 - `electron/main.js` - processo principale: finestra, menu, dialoghi apri/salva, file `.md`.
 - `electron/preload.js` - ponte sicuro (contextBridge) tra interfaccia e processo principale.
+- `electron/i18n.js` - catalogo stringhe IT/EN condiviso tra processo principale e interfaccia.
+- `electron/updater.js` - aggiornamento in-app (GitHub Releases → download → sostituzione → riavvio).
 - `src/` - interfaccia: `index.html`, `style.css` (la tipografia), `main.js` (editor TipTap).
 - `scripts/make-icon.mjs` - genera l'icona dell'app.
 

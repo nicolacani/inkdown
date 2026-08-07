@@ -1,5 +1,6 @@
 // Dev-only: render dist/index.html and capture the page to PNGs (light + dark).
 const { app, BrowserWindow } = require('electron');
+require('./test-i18n-stub');
 const path = require('path');
 const fs = require('fs');
 
@@ -17,7 +18,9 @@ app.whenReady().then(async () => {
     },
   });
 
-  await win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  await win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), {
+    query: { start: 'welcome' },
+  });
   await wait(1800);
 
   await win.webContents.executeJavaScript(

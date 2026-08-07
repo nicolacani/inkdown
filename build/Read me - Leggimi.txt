@@ -1,0 +1,122 @@
+Inkdown - Markdown Editor
+Read me - First launch  /  Leggimi - Prima apertura
+
+========================================================================
+ENGLISH
+========================================================================
+
+Hi! Thanks for trying Inkdown.
+
+This app is free and open source (MIT license, source code at
+github.com/nicolacani/inkdown). It is completely safe: the only reason
+macOS shows a warning on first launch is that the app is not "notarized"
+by Apple - a step that requires a paid developer account. So, the first
+time only, you have to give it permission to open.
+
+It runs on both Intel Macs and Apple Silicon Macs (M1, M2, M3, M4 and
+later).
+
+STEP 1 - Install
+----------------
+Drag the Inkdown icon into the "Applications" folder you see in this
+window.
+
+STEP 2 - First launch (recommended method)
+------------------------------------------
+On macOS 15 (Sequoia) and macOS 26 the procedure is:
+
+1. Open the "Applications" folder and double-click Inkdown.
+2. macOS blocks the launch and shows a warning. Press "Done" (do NOT
+   press "Move to Trash"!). This is normal and only happens once.
+3. Open the Apple menu (top left) and choose "System Settings".
+4. Go to "Privacy & Security".
+5. Scroll to the bottom, to the "Security" section: you will find a
+   message saying Inkdown was blocked.
+6. Click "Open Anyway".
+7. Confirm with Touch ID or your password.
+8. One last warning will appear: click "Open Anyway" (or "Open") again.
+
+Done! From now on Inkdown opens normally with a double click.
+
+(Note: the "Open Anyway" button only appears after you have tried to
+open the app at least once, and stays available for about an hour. If
+you don't see it, double-click the app again and check Privacy &
+Security once more.)
+
+FASTER ALTERNATIVE (if you are comfortable with the Terminal)
+-------------------------------------------------------------
+1. Make sure Inkdown is already in "Applications".
+2. Open the "Terminal" app (Applications > Utilities, or search it
+   with Spotlight, Cmd + Space).
+3. Paste this command and press Return:
+
+   xattr -dr com.apple.quarantine /Applications/Inkdown.app
+
+4. Now open Inkdown with a double click: no warning will appear.
+
+Once installed, Inkdown keeps itself up to date: it checks for new
+versions on launch, and you can check manually from the app menu with
+"Check for Updates…".
+
+Happy writing!
+
+
+========================================================================
+ITALIANO
+========================================================================
+
+Ciao! Grazie per provare Inkdown.
+
+Questa app e' gratuita e open source (licenza MIT, codice sorgente su
+github.com/nicolacani/inkdown). E' completamente sicura: l'unico motivo
+per cui macOS mostra un avviso al primo avvio e' che l'app non e'
+"autenticata" da Apple (la cosiddetta notarizzazione), un passaggio che
+richiede un account sviluppatore a pagamento. Per questo, solo la prima
+volta, devi dare tu il permesso di aprirla.
+
+Funziona sia sui Mac con processore Intel sia sui Mac con Apple Silicon
+(chip M1, M2, M3, M4 e successivi).
+
+PASSO 1 - Installazione
+-----------------------
+Trascina l'icona di Inkdown dentro la cartella "Applicazioni"
+(Applications) che vedi in questa stessa finestra.
+
+PASSO 2 - Prima apertura (metodo consigliato)
+---------------------------------------------
+Su macOS 15 (Sequoia) e macOS 26 la procedura e' questa:
+
+1. Apri la cartella "Applicazioni" e fai doppio clic su Inkdown.
+2. macOS blocca l'avvio e mostra un avviso. Premi pure "Fine" (NON
+   premere "Sposta nel cestino"!). E' normale, succede solo la prima volta.
+3. Apri il menu Apple in alto a sinistra e scegli "Impostazioni di Sistema".
+4. Vai su "Privacy e sicurezza".
+5. Scorri la pagina fino in fondo, alla sezione "Sicurezza": troverai un
+   messaggio che dice che Inkdown e' stato bloccato.
+6. Clicca sul pulsante "Apri comunque".
+7. Conferma con il Touch ID oppure con la tua password.
+8. Comparira' un ultimo avviso: clicca di nuovo su "Apri comunque" (o "Apri").
+
+Fatto! Da adesso in poi Inkdown si aprira' normalmente con un doppio clic,
+senza piu' alcun avviso.
+
+(Nota: il pulsante "Apri comunque" compare solo dopo aver provato ad aprire
+l'app almeno una volta, e resta disponibile per circa un'ora. Se non lo vedi,
+fai di nuovo doppio clic sull'app e ricontrolla in Privacy e sicurezza.)
+
+ALTERNATIVA PIU' VELOCE (per chi se la cava col Terminale)
+----------------------------------------------------------
+1. Assicurati di aver gia' trascinato Inkdown in "Applicazioni".
+2. Apri l'app "Terminale" (in Applicazioni > Utility, oppure cercala con
+   Spotlight premendo Cmd + Spazio).
+3. Copia e incolla questo comando, poi premi Invio:
+
+   xattr -dr com.apple.quarantine /Applications/Inkdown.app
+
+4. Ora apri Inkdown con un doppio clic: si avviera' senza alcun avviso.
+
+Una volta installata, Inkdown si tiene aggiornata da sola: controlla le
+nuove versioni all'avvio, e puoi controllare manualmente dal menu
+dell'app con "Controlla aggiornamenti…".
+
+Buona scrittura!

@@ -615,6 +615,14 @@ html[data-theme="dark"] .search-match { background: rgba(255, 213, 0, 0.28); }
 .set-size button:hover { background: var(--btn-hover); color: var(--text); }
 #set-size-val { font-size: 13px; color: var(--text-dim); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
 
+.set-foot #set-version { font-size: 12.5px; color: var(--text-dim); }
+.set-link {
+  border: none; background: transparent; color: var(--accent);
+  font-family: var(--sans); font-size: 13px; font-weight: 600;
+  padding: 4px 0; cursor: pointer;
+}
+.set-link:hover { text-decoration: underline; }
+
 /* ---------------------------------------------------------------------------
    Print / PDF export - clean document, always light, no app chrome
    --------------------------------------------------------------------------- */

@@ -20,6 +20,38 @@ import { SearchHighlight, searchKey } from './search.js';
 const lowlight = createLowlight(common);
 
 // ---------------------------------------------------------------------------
+// i18n - the active catalog comes synchronously from the main process, so the
+// first paint is already in the right language.
+// ---------------------------------------------------------------------------
+
+const boot = window.inkdown.i18n();
+let T = boot.strings;
+let LANG_PREF = boot.pref; // 'system' | 'it' | 'en'
+const APP_VERSION = boot.version;
+
+function tr(key) {
+  return T[key] || key;
+}
+
+/** Re-applies every data-i18n/-title/-placeholder hook plus the JS-built bits. */
+function applyI18n() {
+  document.documentElement.lang = boot.locale;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = tr(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const s = tr(el.getAttribute('data-i18n-title'));
+    el.title = s;
+    el.setAttribute('aria-label', s);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = tr(el.getAttribute('data-i18n-placeholder'));
+  });
+  const version = document.querySelector('#set-version');
+  if (version) version.textContent = `Inkdown ${APP_VERSION}`;
+}
+
+// ---------------------------------------------------------------------------
 // Document state
 // ---------------------------------------------------------------------------
 
@@ -62,7 +94,7 @@ const editor = new Editor({
     TableRow,
     TableHeader,
     TableCell,
-    Placeholder.configure({ placeholder: 'Inizia a scrivere…' }),
+    Placeholder.configure({ placeholder: () => tr('editor.placeholder') }),
     SearchHighlight,
     Markdown.configure({
       html: true,
@@ -116,15 +148,16 @@ function refreshState() {
   window.__currentPath = currentPath;
   window.__isDirty = dirty;
 
-  const name = baseName(currentPath) || 'Nuovo documento';
+  const name = baseName(currentPath) || tr('status.newDoc');
   els.statusFile.textContent = name;
-  els.statusSaved.textContent = dirty ? '• modifiche non salvate' : currentPath ? 'salvato' : '';
+  els.statusSaved.textContent = dirty ? tr('status.unsaved') : currentPath ? tr('status.saved') : '';
   els.statusSaved.classList.toggle('dirty', dirty);
 
   const text = editor.getText().trim();
   const words = text ? text.split(/\s+/).length : 0;
   const chars = text.length;
-  els.statusWords.textContent = `${words} parol${words === 1 ? 'a' : 'e'} · ${chars} caratteri`;
+  els.statusWords.textContent =
+    `${words} ${tr(words === 1 ? 'status.word' : 'status.words')} · ${chars} ${tr('status.chars')}`;
 
   document.title = `${dirty ? '• ' : ''}${name} - Inkdown`;
   window.inkdown.setTitle(`${dirty ? '• ' : ''}${name}`);
@@ -236,9 +269,9 @@ function restorePrefs() {
 const linkPopover = document.createElement('div');
 linkPopover.id = 'link-popover';
 linkPopover.innerHTML = `
-  <input type="text" placeholder="https://esempio.com" />
-  <button data-act="apply">OK</button>
-  <button class="ghost" data-act="remove">Rimuovi</button>`;
+  <input type="text" data-i18n-placeholder="link.placeholder" placeholder="https://example.com" />
+  <button data-act="apply" data-i18n="link.ok">OK</button>
+  <button class="ghost" data-act="remove" data-i18n="link.remove">Remove</button>`;
 document.body.appendChild(linkPopover);
 const linkInput = linkPopover.querySelector('input');
 
@@ -411,7 +444,7 @@ const scroller = document.querySelector('#scroll');
 editorRoot.addEventListener('mouseover', (e) => {
   const a = e.target.closest && e.target.closest('a');
   if (a && a.getAttribute('href') && !a.title) {
-    a.title = '⌘+clic per aprire: ' + a.getAttribute('href');
+    a.title = tr('editor.cmdClick') + a.getAttribute('href');
   }
 });
 editorRoot.addEventListener('click', (e) => {
@@ -426,7 +459,7 @@ editorRoot.addEventListener('click', (e) => {
 const codeCopyBtn = document.createElement('button');
 codeCopyBtn.id = 'code-copy';
 codeCopyBtn.type = 'button';
-codeCopyBtn.textContent = 'Copia';
+codeCopyBtn.textContent = 'Copy';
 document.body.appendChild(codeCopyBtn);
 let hoveredPre = null;
 
@@ -453,9 +486,9 @@ scroller.addEventListener('scroll', () => {
 codeCopyBtn.addEventListener('click', () => {
   if (!hoveredPre) return;
   window.inkdown.copyText(hoveredPre.innerText.replace(/\n$/, ''));
-  codeCopyBtn.textContent = 'Copiato!';
+  codeCopyBtn.textContent = tr('copy.copied');
   codeCopyBtn.classList.add('done');
-  setTimeout(() => { codeCopyBtn.textContent = 'Copia'; codeCopyBtn.classList.remove('done'); }, 1200);
+  setTimeout(() => { codeCopyBtn.textContent = tr('copy.copy'); codeCopyBtn.classList.remove('done'); }, 1200);
 });
 
 // ---------------------------------------------------------------------------
@@ -528,6 +561,20 @@ window.inkdown.onSaved(({ path }) => {
   refreshState();
 });
 
+// Live language switch (from any window's Settings panel).
+window.inkdown.onLocaleChanged((payload) => {
+  T = payload.strings;
+  LANG_PREF = payload.pref;
+  boot.locale = payload.locale;
+  applyI18n();
+  // Stale hover tooltips on links get rebuilt on the next hover.
+  document.querySelectorAll('#editor a[title]').forEach((a) => a.removeAttribute('title'));
+  codeCopyBtn.textContent = tr('copy.copy');
+  refreshState();
+  updateSettingsUI();
+  editor.view.dispatch(editor.state.tr); // re-render the placeholder decoration
+});
+
 // Cmd+S / Cmd+O are also handled via the native menu, but wire the renderer
 // keymap too so the editor responds even when the menu is unavailable.
 window.addEventListener('keydown', (e) => {
@@ -578,6 +625,11 @@ function updateSettingsUI() {
   }
   const sizeVal = document.querySelector('#set-size-val');
   if (sizeVal) sizeVal.textContent = Math.round(scale * 100) + '%';
+  const langSeg = document.querySelector('#set-lang');
+  if (langSeg) {
+    langSeg.querySelectorAll('button').forEach((b) =>
+      b.classList.toggle('active', b.dataset.langVal === LANG_PREF));
+  }
 }
 
 function openSettings() {
@@ -599,6 +651,16 @@ document.querySelector('#set-font').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (b) applyDocFont(b.dataset.fontVal);
 });
+document.querySelector('#set-lang').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  LANG_PREF = b.dataset.langVal;
+  updateSettingsUI();
+  await window.inkdown.setLanguage(LANG_PREF); // main broadcasts locale-changed
+});
+document.querySelector('#set-check-updates').addEventListener('click', () => {
+  window.inkdown.checkForUpdates();
+});
 document.querySelector('#set-size-down').addEventListener('click', fontDown);
 document.querySelector('#set-size-up').addEventListener('click', fontUp);
 document.querySelector('#set-size-reset').addEventListener('click', fontReset);
@@ -618,40 +680,12 @@ window.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------------------
 
 restorePrefs();
-
-// Friendly starter document so the first launch already looks good.
-const WELCOME = `# Benvenuto in Inkdown
-
-Un editor **Markdown** dall'aspetto curato. Scrivi qui come in un normale editor di testo: il *Markdown* viene formattato in tempo reale.
-
-## Cosa puoi fare
-
-- Metti in **grassetto** (⌘B), *corsivo* (⌘I) e ~~barrato~~
-- Crea titoli di diverse dimensioni con il menù a tendina in alto a sinistra
-- Aumenta o riduci la dimensione del testo con i pulsanti **A−/A+**
-- Inserisci <mark>testo evidenziato</mark>, \`codice\` e [link](https://claude.ai) (⌘K)
-
-> Tutto viene salvato come un normale file \`.md\`, leggibile ovunque.
-
-### Elenco delle attività
-
-- [x] Aprire un file Markdown
-- [ ] Scrivere qualcosa di bello
-- [ ] Salvare con ⌘S
-
-\`\`\`js
-// Anche il codice è formattato con i colori
-function saluta(nome) {
-  return \`Ciao, \${nome}!\`;
-}
-\`\`\`
-
-Apri un tuo file con **⌘O** oppure trascinalo qui dentro. Buona scrittura ✦
-`;
+applyI18n();
 
 // The first window at launch shows the welcome document (main passes
 // ?start=welcome); every other window starts as an empty untitled document.
+// The friendly starter text lives in the i18n catalog ('welcome.md').
 const startWelcome = new URLSearchParams(location.search).get('start') === 'welcome';
-loadDocument(startWelcome ? WELCOME : '', null);
+loadDocument(startWelcome ? tr('welcome.md') : '', null);
 savedMarkdown = getMarkdown(); // starting doc is "clean"
 refreshState();

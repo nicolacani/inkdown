@@ -3,10 +3,61 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell, nativeTheme, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { STRINGS, resolveLocale, fmt } = require('./i18n');
+const { createUpdater } = require('./updater');
 
 const isDev = !app.isPackaged;
 
 const MD_EXT = /\.(md|markdown|mdown|mkd|mdx|txt)$/i;
+
+// ---------------------------------------------------------------------------
+// Settings (language, updater state) + i18n
+// ---------------------------------------------------------------------------
+
+const settingsPath = path.join(app.getPath('userData'), 'settings.json');
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    if (s && typeof s === 'object') return s;
+  } catch { /* first run */ }
+  return {};
+}
+
+let settings = loadSettings();
+
+function patchSettings(patch) {
+  settings = { ...settings, ...patch };
+  try {
+    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
+  } catch { /* ignore */ }
+}
+
+// Resolved once the app is ready (app.getLocale() needs that); INKDOWN_LANG
+// overrides everything for tests and screenshots.
+let locale = 'en';
+
+function effectiveLocale() {
+  return resolveLocale(process.env.INKDOWN_LANG || settings.language, app.getLocale());
+}
+
+function t(key) {
+  return (STRINGS[locale] && STRINGS[locale][key]) || STRINGS.en[key] || key;
+}
+
+function applyLocale() {
+  locale = effectiveLocale();
+  buildMenu();
+  for (const win of allWindows()) {
+    if (!win.isDestroyed()) {
+      win.webContents.send('locale-changed', i18nPayload());
+    }
+  }
+}
+
+function i18nPayload() {
+  return { locale, pref: settings.language || 'system', strings: STRINGS[locale] };
+}
 
 // ---------------------------------------------------------------------------
 // Persisted window bounds (the last moved/resized window wins; new windows
@@ -143,7 +194,7 @@ function loadFileIntoWindow(win, filePath) {
     win.webContents.send('open-path', { path: filePath, content });
     app.addRecentDocument(filePath);
   } catch (err) {
-    dialog.showErrorBox('Impossibile aprire il file', String(err && err.message || err));
+    dialog.showErrorBox(t('dlg.cantOpen'), String(err && err.message || err));
   }
 }
 
@@ -188,13 +239,13 @@ async function maybeSaveBeforeClosing(win) {
 
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
-    buttons: ['Salva', 'Non salvare', 'Annulla'],
+    buttons: [t('dlg.save'), t('dlg.dontSave'), t('dlg.cancel')],
     defaultId: 0,
     cancelId: 2,
-    message: 'Vuoi salvare le modifiche?',
+    message: t('dlg.saveChanges'),
     detail: win.__docPath
-      ? `Le modifiche a "${path.basename(win.__docPath)}" andranno perse se non le salvi.`
-      : 'Le modifiche al documento andranno perse se non le salvi.',
+      ? fmt(t('dlg.saveChangesNamed'), { name: path.basename(win.__docPath) })
+      : t('dlg.saveChangesUntitled'),
   });
 
   if (response === 2) return false; // Cancel
@@ -211,11 +262,11 @@ async function maybeSaveBeforeClosing(win) {
 async function doOpen() {
   const win = focusedWindow();
   const options = {
-    title: 'Apri un file Markdown',
+    title: t('dlg.openTitle'),
     properties: ['openFile', 'multiSelections'],
     filters: [
       { name: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'mdx', 'txt'] },
-      { name: 'Tutti i file', extensions: ['*'] },
+      { name: t('dlg.allFiles'), extensions: ['*'] },
     ],
   };
   const { canceled, filePaths } = win
@@ -233,8 +284,8 @@ async function doSave(win, forceDialog) {
 
   if (forceDialog || !targetPath) {
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
-      title: 'Salva il documento',
-      defaultPath: targetPath || 'Senza titolo.md',
+      title: t('dlg.saveTitle'),
+      defaultPath: targetPath || t('dlg.untitled'),
       filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }],
     });
     if (canceled || !filePath) return false;
@@ -250,7 +301,7 @@ async function doSave(win, forceDialog) {
     win.webContents.send('saved', { path: targetPath });
     return true;
   } catch (err) {
-    dialog.showErrorBox('Impossibile salvare il file', String(err && err.message || err));
+    dialog.showErrorBox(t('dlg.cantSave'), String(err && err.message || err));
     return false;
   }
 }
@@ -261,10 +312,10 @@ async function doExportPDF() {
   const state = await rendererState(win);
   const defaultPath = state.path
     ? state.path.replace(/\.[^./]+$/, '') + '.pdf'
-    : 'Documento.pdf';
+    : t('dlg.defaultPdfName');
 
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Esporta in PDF',
+    title: t('dlg.exportPdfTitle'),
     defaultPath,
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
   });
@@ -279,7 +330,7 @@ async function doExportPDF() {
     fs.writeFileSync(filePath, data);
     shell.showItemInFolder(filePath);
   } catch (err) {
-    dialog.showErrorBox('Esportazione non riuscita', String((err && err.message) || err));
+    dialog.showErrorBox(t('dlg.exportFailed'), String((err && err.message) || err));
   }
 }
 
@@ -304,105 +355,132 @@ function buildMenu() {
       ? [{
           label: app.name,
           submenu: [
-            { role: 'about', label: 'Informazioni su Inkdown' },
+            { role: 'about', label: t('menu.about') },
+            { label: t('menu.checkUpdates'), click: () => updater.check({ silent: false }) },
             { type: 'separator' },
-            { label: 'Impostazioni…', accelerator: 'CmdOrCtrl+,', click: () => sendFormat('settings') },
+            { label: t('menu.settings'), accelerator: 'CmdOrCtrl+,', click: () => sendFormat('settings') },
             { type: 'separator' },
-            { role: 'hide', label: 'Nascondi Inkdown' },
-            { role: 'hideOthers', label: 'Nascondi altre' },
-            { role: 'unhide', label: 'Mostra tutte' },
+            { role: 'hide', label: t('menu.hide') },
+            { role: 'hideOthers', label: t('menu.hideOthers') },
+            { role: 'unhide', label: t('menu.unhide') },
             { type: 'separator' },
-            { role: 'quit', label: 'Esci da Inkdown' },
+            { role: 'quit', label: t('menu.quit') },
           ],
         }]
       : []),
     {
-      label: 'File',
+      label: t('menu.file'),
       submenu: [
-        { label: 'Nuovo', accelerator: 'CmdOrCtrl+N', click: newDocument },
-        { label: 'Apri…', accelerator: 'CmdOrCtrl+O', click: doOpen },
+        { label: t('menu.new'), accelerator: 'CmdOrCtrl+N', click: newDocument },
+        { label: t('menu.open'), accelerator: 'CmdOrCtrl+O', click: doOpen },
         {
           role: 'recentDocuments',
-          label: 'Apri recenti',
-          submenu: [{ role: 'clearRecentDocuments', label: 'Svuota recenti' }],
+          label: t('menu.openRecent'),
+          submenu: [{ role: 'clearRecentDocuments', label: t('menu.clearRecent') }],
         },
         { type: 'separator' },
-        { label: 'Salva', accelerator: 'CmdOrCtrl+S', click: () => doSave(focusedWindow(), false) },
-        { label: 'Salva con nome…', accelerator: 'Shift+CmdOrCtrl+S', click: () => doSave(focusedWindow(), true) },
+        { label: t('menu.save'), accelerator: 'CmdOrCtrl+S', click: () => doSave(focusedWindow(), false) },
+        { label: t('menu.saveAs'), accelerator: 'Shift+CmdOrCtrl+S', click: () => doSave(focusedWindow(), true) },
         { type: 'separator' },
-        { label: 'Esporta in PDF…', accelerator: 'CmdOrCtrl+P', click: doExportPDF },
+        { label: t('menu.exportPdf'), accelerator: 'CmdOrCtrl+P', click: doExportPDF },
         { type: 'separator' },
-        isMac ? { role: 'close', label: 'Chiudi finestra' } : { role: 'quit', label: 'Esci' },
+        isMac ? { role: 'close', label: t('menu.closeWindow') } : { role: 'quit', label: t('menu.exit') },
       ],
     },
     {
-      label: 'Modifica',
+      label: t('menu.edit'),
       submenu: [
-        { label: 'Annulla', accelerator: 'CmdOrCtrl+Z', click: () => sendFormat('undo') },
-        { label: 'Ripeti', accelerator: 'Shift+CmdOrCtrl+Z', click: () => sendFormat('redo') },
+        { label: t('menu.undo'), accelerator: 'CmdOrCtrl+Z', click: () => sendFormat('undo') },
+        { label: t('menu.redo'), accelerator: 'Shift+CmdOrCtrl+Z', click: () => sendFormat('redo') },
         { type: 'separator' },
-        { role: 'cut', label: 'Taglia' },
-        { role: 'copy', label: 'Copia' },
-        { role: 'paste', label: 'Incolla' },
-        { role: 'pasteAndMatchStyle', label: 'Incolla senza formato' },
-        { role: 'selectAll', label: 'Seleziona tutto' },
+        { role: 'cut', label: t('menu.cut') },
+        { role: 'copy', label: t('menu.copy') },
+        { role: 'paste', label: t('menu.paste') },
+        { role: 'pasteAndMatchStyle', label: t('menu.pastePlain') },
+        { role: 'selectAll', label: t('menu.selectAll') },
         { type: 'separator' },
-        { label: 'Trova e sostituisci…', accelerator: 'CmdOrCtrl+F', click: () => sendFormat('find') },
+        { label: t('menu.find'), accelerator: 'CmdOrCtrl+F', click: () => sendFormat('find') },
       ],
     },
     {
-      label: 'Formato',
+      label: t('menu.format'),
       submenu: [
-        { label: 'Grassetto', accelerator: 'CmdOrCtrl+B', click: () => sendFormat('bold') },
-        { label: 'Corsivo', accelerator: 'CmdOrCtrl+I', click: () => sendFormat('italic') },
-        { label: 'Sottolineato', accelerator: 'CmdOrCtrl+U', click: () => sendFormat('underline') },
-        { label: 'Barrato', accelerator: 'Shift+CmdOrCtrl+X', click: () => sendFormat('strike') },
-        { label: 'Codice', accelerator: 'CmdOrCtrl+E', click: () => sendFormat('code') },
-        { label: 'Evidenzia', accelerator: 'Shift+CmdOrCtrl+H', click: () => sendFormat('highlight') },
+        { label: t('menu.bold'), accelerator: 'CmdOrCtrl+B', click: () => sendFormat('bold') },
+        { label: t('menu.italic'), accelerator: 'CmdOrCtrl+I', click: () => sendFormat('italic') },
+        { label: t('menu.underline'), accelerator: 'CmdOrCtrl+U', click: () => sendFormat('underline') },
+        { label: t('menu.strike'), accelerator: 'Shift+CmdOrCtrl+X', click: () => sendFormat('strike') },
+        { label: t('menu.code'), accelerator: 'CmdOrCtrl+E', click: () => sendFormat('code') },
+        { label: t('menu.highlight'), accelerator: 'Shift+CmdOrCtrl+H', click: () => sendFormat('highlight') },
         { type: 'separator' },
-        { label: 'Titolo 1', accelerator: 'CmdOrCtrl+1', click: () => sendFormat('h1') },
-        { label: 'Titolo 2', accelerator: 'CmdOrCtrl+2', click: () => sendFormat('h2') },
-        { label: 'Titolo 3', accelerator: 'CmdOrCtrl+3', click: () => sendFormat('h3') },
-        { label: 'Corpo del testo', accelerator: 'CmdOrCtrl+Alt+0', click: () => sendFormat('paragraph') },
+        { label: t('menu.h1'), accelerator: 'CmdOrCtrl+1', click: () => sendFormat('h1') },
+        { label: t('menu.h2'), accelerator: 'CmdOrCtrl+2', click: () => sendFormat('h2') },
+        { label: t('menu.h3'), accelerator: 'CmdOrCtrl+3', click: () => sendFormat('h3') },
+        { label: t('menu.paragraph'), accelerator: 'CmdOrCtrl+Alt+0', click: () => sendFormat('paragraph') },
         { type: 'separator' },
-        { label: 'Elenco puntato', accelerator: 'Shift+CmdOrCtrl+8', click: () => sendFormat('bulletList') },
-        { label: 'Elenco numerato', accelerator: 'Shift+CmdOrCtrl+7', click: () => sendFormat('orderedList') },
-        { label: 'Elenco di attività', accelerator: 'Shift+CmdOrCtrl+9', click: () => sendFormat('taskList') },
-        { label: 'Citazione', accelerator: 'Shift+CmdOrCtrl+B', click: () => sendFormat('blockquote') },
-        { label: 'Blocco di codice', accelerator: 'Shift+CmdOrCtrl+C', click: () => sendFormat('codeBlock') },
-        { label: 'Linea orizzontale', click: () => sendFormat('hr') },
+        { label: t('menu.bulletList'), accelerator: 'Shift+CmdOrCtrl+8', click: () => sendFormat('bulletList') },
+        { label: t('menu.orderedList'), accelerator: 'Shift+CmdOrCtrl+7', click: () => sendFormat('orderedList') },
+        { label: t('menu.taskList'), accelerator: 'Shift+CmdOrCtrl+9', click: () => sendFormat('taskList') },
+        { label: t('menu.blockquote'), accelerator: 'Shift+CmdOrCtrl+B', click: () => sendFormat('blockquote') },
+        { label: t('menu.codeBlock'), accelerator: 'Shift+CmdOrCtrl+C', click: () => sendFormat('codeBlock') },
+        { label: t('menu.hr'), click: () => sendFormat('hr') },
         { type: 'separator' },
-        { label: 'Inserisci link…', accelerator: 'CmdOrCtrl+K', click: () => sendFormat('link') },
+        { label: t('menu.link'), accelerator: 'CmdOrCtrl+K', click: () => sendFormat('link') },
       ],
     },
     {
-      label: 'Vista',
+      label: t('menu.view'),
       submenu: [
-        { label: 'Aumenta dimensione testo', accelerator: 'CmdOrCtrl+Plus', click: () => sendFormat('fontUp') },
-        { label: 'Riduci dimensione testo', accelerator: 'CmdOrCtrl+-', click: () => sendFormat('fontDown') },
-        { label: 'Dimensione predefinita', accelerator: 'CmdOrCtrl+0', click: () => sendFormat('fontReset') },
+        { label: t('menu.fontUp'), accelerator: 'CmdOrCtrl+Plus', click: () => sendFormat('fontUp') },
+        { label: t('menu.fontDown'), accelerator: 'CmdOrCtrl+-', click: () => sendFormat('fontDown') },
+        { label: t('menu.fontReset'), accelerator: 'CmdOrCtrl+0', click: () => sendFormat('fontReset') },
         { type: 'separator' },
-        { label: 'Tema chiaro/scuro', accelerator: 'Shift+CmdOrCtrl+L', click: () => sendFormat('toggleTheme') },
-        { label: 'Carattere serif/sans', accelerator: 'Shift+CmdOrCtrl+F', click: () => sendFormat('toggleFont') },
+        { label: t('menu.toggleTheme'), accelerator: 'Shift+CmdOrCtrl+L', click: () => sendFormat('toggleTheme') },
+        { label: t('menu.toggleFont'), accelerator: 'Shift+CmdOrCtrl+F', click: () => sendFormat('toggleFont') },
         { type: 'separator' },
-        { role: 'togglefullscreen', label: 'Schermo intero' },
-        ...(isDev ? [{ role: 'toggleDevTools', label: 'Strumenti sviluppatore' }, { role: 'reload', label: 'Ricarica' }] : []),
+        { role: 'togglefullscreen', label: t('menu.fullscreen') },
+        ...(isDev ? [{ role: 'toggleDevTools', label: t('menu.devtools') }, { role: 'reload', label: t('menu.reload') }] : []),
       ],
     },
     {
       role: 'window',
-      label: 'Finestra',
+      label: t('menu.window'),
       submenu: [
-        { role: 'minimize', label: 'Riduci a icona' },
-        { role: 'zoom', label: 'Zoom' },
+        { role: 'minimize', label: t('menu.minimize') },
+        { role: 'zoom', label: t('menu.zoom') },
         { type: 'separator' },
-        { role: 'front', label: 'Porta tutto in primo piano' },
+        { role: 'front', label: t('menu.front') },
       ],
     },
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
+
+// ---------------------------------------------------------------------------
+// Updater
+// ---------------------------------------------------------------------------
+
+// Prompts for every window with unsaved changes; true = safe to exit(0).
+async function prepareQuitForUpdate() {
+  for (const win of allWindows()) {
+    if (win.isDestroyed() || !win.__docDirty) continue;
+    win.focus();
+    const ok = await maybeSaveBeforeClosing(win);
+    if (!ok) return false;
+  }
+  saveBounds(focusedWindow());
+  quitConfirmed = true;
+  return true;
+}
+
+const updater = createUpdater({
+  t,
+  fmt,
+  getWindow: focusedWindow,
+  prepareQuit: prepareQuitForUpdate,
+  getSkippedVersion: () => settings.skippedVersion || null,
+  setSkippedVersion: (v) => patchSettings({ skippedVersion: v }),
+});
 
 // ---------------------------------------------------------------------------
 // IPC from renderer
@@ -427,11 +505,11 @@ ipcMain.handle('app:confirmDiscard', async (e) => {
   if (!win || !win.__docDirty) return true;
   const { response } = await dialog.showMessageBox(win, {
     type: 'warning',
-    buttons: ['Salva', 'Non salvare', 'Annulla'],
+    buttons: [t('dlg.save'), t('dlg.dontSave'), t('dlg.cancel')],
     defaultId: 0,
     cancelId: 2,
-    message: 'Vuoi salvare le modifiche prima di continuare?',
-    detail: 'Le modifiche non salvate andranno perse.',
+    message: t('dlg.saveBeforeContinuing'),
+    detail: t('dlg.unsavedLost'),
   });
   if (response === 2) return false;
   if (response === 1) return true;
@@ -441,6 +519,21 @@ ipcMain.handle('app:confirmDiscard', async (e) => {
 ipcMain.on('clipboard:write', (_e, text) => {
   clipboard.writeText(String(text || ''));
 });
+
+// i18n: the preload asks synchronously at window load, so the UI paints
+// directly in the right language (no flash of the fallback one).
+ipcMain.on('i18n:get', (e) => {
+  e.returnValue = { ...i18nPayload(), version: app.getVersion() };
+});
+
+ipcMain.handle('i18n:set', (_e, pref) => {
+  const value = pref === 'it' || pref === 'en' ? pref : 'system';
+  patchSettings({ language: value });
+  applyLocale();
+  return i18nPayload();
+});
+
+ipcMain.handle('updater:check', () => updater.check({ silent: false }));
 
 ipcMain.on('title:update', (e, title) => {
   const win = winFromEvent(e);
@@ -498,11 +591,17 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     appReady = true;
+    locale = effectiveLocale();
     // Pick up files passed as CLI arguments (e.g. opened from Finder on first launch).
     const fileArgs = process.argv.filter((a) => MD_EXT.test(a) && fs.existsSync(a));
     pendingOpenPaths.push(...fileArgs);
 
     buildMenu();
+
+    // Quiet update check shortly after launch; only speaks up if there is one.
+    if (app.isPackaged) {
+      setTimeout(() => updater.check({ silent: true }), 4000);
+    }
 
     if (pendingOpenPaths.length) {
       pendingOpenPaths.forEach((p) => createWindow({ filePath: p }));

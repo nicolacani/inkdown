@@ -1,7 +1,7 @@
 {
   "name": "inkdown",
   "productName": "Inkdown",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "A beautiful Markdown editor for macOS",
   "author": "Foolica",
   "license": "MIT",
@@ -79,7 +79,7 @@
       "contents": [
         { "x": 165, "y": 215, "type": "file" },
         { "x": 455, "y": 215, "type": "link", "path": "/Applications" },
-        { "x": 310, "y": 360, "type": "file", "path": "build/Leggimi - Prima apertura.txt" }
+        { "x": 310, "y": 360, "type": "file", "path": "build/Read me - Leggimi.txt" }
       ]
     }
   }

@@ -28,13 +28,12 @@ const SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" 
   </defs>
   <rect x="0" y="0" width="1024" height="1024" rx="228" ry="228" fill="url(#paper)"/>
   <rect x="3" y="3" width="1018" height="1018" rx="225" ry="225" fill="none" stroke="#000000" stroke-opacity="0.05" stroke-width="6"/>
-  <ellipse cx="512" cy="848" rx="235" ry="30" fill="#000" opacity="0.15" filter="url(#blur)"/>
-  <path d="M 512 190
-    C 465 320, 277 425, 277 600
-    A 235 235 0 1 0 747 600
-    C 747 425, 559 320, 512 190 Z" fill="url(#ink)"/>
-  <path d="M 402 578 L 512 690 L 622 578" fill="none" stroke="#c4582f"
-    stroke-width="60" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 512 64
+    C 444 252, 162 372, 162 606
+    A 350 350 0 1 0 862 606
+    C 862 372, 580 252, 512 64 Z" fill="url(#ink)"/>
+  <path d="M 348 573 L 512 740 L 676 573" fill="none" stroke="#c4582f"
+    stroke-width="89" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
 const sizes = [

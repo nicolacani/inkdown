@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('inkdown', {
   openPath: (filePath) => ipcRenderer.invoke('app:openPath', filePath),
   save: () => ipcRenderer.invoke('app:save'),
   saveAs: () => ipcRenderer.invoke('app:saveAs'),
+  rename: () => ipcRenderer.invoke('app:rename'),
   confirmDiscard: () => ipcRenderer.invoke('app:confirmDiscard'),
 
   // Resolve the absolute path of a file dropped onto the window (Electron 32+ API).

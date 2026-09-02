@@ -1,7 +1,7 @@
 {
   "name": "inkdown",
   "productName": "Inkdown",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "A beautiful Markdown editor for macOS",
   "author": "Foolica",
   "license": "MIT",
@@ -55,14 +55,27 @@
     ],
     "fileAssociations": [
       {
-        "ext": ["md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdx", "mdtext", "mdtxt"],
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd",
+          "mkdn",
+          "mdwn",
+          "mdx",
+          "mdtext",
+          "mdtxt"
+        ],
         "name": "Markdown Document",
         "role": "Editor"
       }
     ],
     "mac": {
       "target": [
-        { "target": "dmg", "arch": "universal" }
+        {
+          "target": "dmg",
+          "arch": "universal"
+        }
       ],
       "category": "public.app-category.productivity",
       "icon": "build/icon.icns",
@@ -75,11 +88,28 @@
       "icon": "build/icon.icns",
       "background": "build/background.png",
       "iconSize": 100,
-      "window": { "width": 620, "height": 430 },
+      "window": {
+        "width": 620,
+        "height": 430
+      },
       "contents": [
-        { "x": 165, "y": 215, "type": "file" },
-        { "x": 455, "y": 215, "type": "link", "path": "/Applications" },
-        { "x": 310, "y": 360, "type": "file", "path": "build/Read me - Leggimi.txt" }
+        {
+          "x": 165,
+          "y": 215,
+          "type": "file"
+        },
+        {
+          "x": 455,
+          "y": 215,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 310,
+          "y": 360,
+          "type": "file",
+          "path": "build/Read me - Leggimi.txt"
+        }
       ]
     }
   }

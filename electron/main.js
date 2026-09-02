@@ -306,6 +306,39 @@ async function doSave(win, forceDialog) {
   }
 }
 
+/**
+ * Rename (move) the file on disk. Saves the current content to the new path
+ * first, then removes the old file, so nothing is lost if the write fails.
+ * Untitled documents fall back to a regular Save As.
+ */
+async function doRename(win) {
+  if (!win || win.isDestroyed()) return false;
+  const state = await rendererState(win);
+  const oldPath = state.path;
+  if (!oldPath) return doSave(win, true);
+
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: t('dlg.renameTitle'),
+    defaultPath: oldPath,
+    filters: [{ name: 'Markdown', extensions: ['md', 'markdown'] }],
+  });
+  if (canceled || !filePath || filePath === oldPath) return false;
+
+  try {
+    const data = state.markdown.endsWith('\n') ? state.markdown : state.markdown + '\n';
+    fs.writeFileSync(filePath, data, 'utf8');
+    try { fs.unlinkSync(oldPath); } catch { /* old file already gone */ }
+    win.__docPath = filePath;
+    win.__docDirty = false;
+    app.addRecentDocument(filePath);
+    win.webContents.send('saved', { path: filePath });
+    return true;
+  } catch (err) {
+    dialog.showErrorBox(t('dlg.cantRename'), String(err && err.message || err));
+    return false;
+  }
+}
+
 async function doExportPDF() {
   const win = focusedWindow();
   if (!win) return;
@@ -381,6 +414,7 @@ function buildMenu() {
         { type: 'separator' },
         { label: t('menu.save'), accelerator: 'CmdOrCtrl+S', click: () => doSave(focusedWindow(), false) },
         { label: t('menu.saveAs'), accelerator: 'Shift+CmdOrCtrl+S', click: () => doSave(focusedWindow(), true) },
+        { label: t('menu.rename'), click: () => doRename(focusedWindow()) },
         { type: 'separator' },
         { label: t('menu.exportPdf'), accelerator: 'CmdOrCtrl+P', click: doExportPDF },
         { type: 'separator' },
@@ -493,6 +527,7 @@ function winFromEvent(e) {
 ipcMain.handle('app:open', () => doOpen());
 ipcMain.handle('app:save', (e) => doSave(winFromEvent(e), false));
 ipcMain.handle('app:saveAs', (e) => doSave(winFromEvent(e), true));
+ipcMain.handle('app:rename', (e) => doRename(winFromEvent(e)));
 
 ipcMain.handle('app:openPath', (_e, filePath) => {
   if (typeof filePath === 'string' && filePath && fs.existsSync(filePath)) {

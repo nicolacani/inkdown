@@ -41,7 +41,7 @@ e leggere `.md` con la stessa eleganza tipografica degli artifact di Claude.
   sensibilità maiuscole, sostituisci singolo o tutti.
 - **Esporta in PDF** (⌘P) con la stessa formattazione elegante che vedi a schermo.
 - Tabelle, blocchi di codice con evidenziazione della sintassi e **pulsante "Copia"**,
-  immagini, caselle di spunta. **⌘-clic** su un link per aprirlo nel browser.
+  immagini, caselle di spunta. **Clic** su un link per aprirlo nel browser, **⌥-clic** per modificarlo.
   Trascina un file nella finestra per aprirlo. La finestra ricorda posizione e dimensione.
 
 ## Scorciatoie principali
@@ -54,7 +54,7 @@ e leggere `.md` con la stessa eleganza tipografica degli artifact di Claude.
 | Grassetto / Corsivo / Sottolineato | ⌘B · ⌘I · ⌘U |
 | Codice / Evidenzia | ⌘E · ⇧⌘H |
 | Titolo 1 / 2 / 3 · Corpo | ⌘1 · ⌘2 · ⌘3 · ⌥⌘0 |
-| Link (⌘-clic per aprire) | ⌘K |
+| Link (clic per aprire, ⌥-clic per modificare) | ⌘K |
 | Aumenta / Riduci testo | ⌘+ · ⌘− |
 | Tema chiaro/scuro · Carattere | ⇧⌘L · ⇧⌘F |
 

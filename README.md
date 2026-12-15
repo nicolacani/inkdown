@@ -32,8 +32,8 @@ A **Markdown** editor for macOS with a refined look - built to write and read
   replace one or all.
 - **PDF export** (⌘P) with the same elegant formatting you see on screen.
 - Tables, syntax-highlighted code blocks with a **Copy button**, images,
-  checkboxes. **⌘-click** a link to open it in the browser. Drag a file into
-  the window to open it. Windows remember their position and size.
+  checkboxes. **Click** a link to open it in the browser, **⌥-click** to edit it.
+  Drag a file into the window to open it. Windows remember their position and size.
 - **Multi-window**: every file opens in its own window, so you can compare
   documents side by side.
 
@@ -47,7 +47,7 @@ A **Markdown** editor for macOS with a refined look - built to write and read
 | Bold / Italic / Underline | ⌘B · ⌘I · ⌘U |
 | Code / Highlight | ⌘E · ⇧⌘H |
 | Heading 1 / 2 / 3 · Body | ⌘1 · ⌘2 · ⌘3 · ⌥⌘0 |
-| Link (⌘-click to open) | ⌘K |
+| Link (click to open, ⌥-click to edit) | ⌘K |
 | Increase / Decrease text | ⌘+ · ⌘− |
 | Light/dark theme · Font | ⇧⌘L · ⇧⌘F |
 

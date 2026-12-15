@@ -173,7 +173,7 @@ const STRINGS = {
     'link.remove': 'Remove',
     'copy.copy': 'Copy',
     'copy.copied': 'Copied!',
-    'editor.cmdClick': '⌘-click to open: ',
+    'editor.linkHint': 'Click to open (⌥-click to edit): ',
     'editor.placeholder': 'Start writing…',
 
     'welcome.md': `# Welcome to Inkdown
@@ -373,7 +373,7 @@ Open one of your files with **⌘O** or drag it into the window. Happy writing �
     'link.remove': 'Rimuovi',
     'copy.copy': 'Copia',
     'copy.copied': 'Copiato!',
-    'editor.cmdClick': '⌘+clic per aprire: ',
+    'editor.linkHint': 'Clic per aprire (⌥+clic per modificare): ',
     'editor.placeholder': 'Inizia a scrivere…',
 
     'welcome.md': `# Benvenuto in Inkdown

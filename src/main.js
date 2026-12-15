@@ -434,25 +434,38 @@ findCaseBtn.addEventListener('click', () => {
 window.__search = { doFind, stepFind, replaceCurrent, replaceAll, store: searchStore };
 
 // ---------------------------------------------------------------------------
-// Editor affordances: ⌘-click links, copy-code button
+// Editor affordances: click links, copy-code button
 // ---------------------------------------------------------------------------
 
 const editorRoot = document.querySelector('#editor');
 const scroller = document.querySelector('#scroll');
 
-// ⌘/Ctrl-click a link to open it in the default browser; hover shows the URL.
+function webUrl(href) {
+  const url = href.trim();
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^www\./i.test(url)) return 'https://' + url;
+  return null;
+}
+
+// Click a web link to open it in the default browser; ⌥-click only places the
+// caret, so the link text stays editable. Hover shows the URL.
 editorRoot.addEventListener('mouseover', (e) => {
   const a = e.target.closest && e.target.closest('a');
-  if (a && a.getAttribute('href') && !a.title) {
-    a.title = tr('editor.cmdClick') + a.getAttribute('href');
-  }
+  const href = a && a.getAttribute('href');
+  if (href && !a.title) a.title = (webUrl(href) ? tr('editor.linkHint') : '') + href;
 });
+let pressX = 0;
+let pressY = 0;
+editorRoot.addEventListener('mousedown', (e) => { pressX = e.clientX; pressY = e.clientY; });
 editorRoot.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('a');
-  if (a && (e.metaKey || e.ctrlKey)) {
-    const href = a.getAttribute('href');
-    if (href) { e.preventDefault(); window.open(href, '_blank'); }
-  }
+  const url = a && webUrl(a.getAttribute('href') || '');
+  if (!url || e.altKey || e.shiftKey || e.detail > 1) return;
+  // Drag-selecting text inside a link also ends in a click. The selection can't
+  // tell them apart: a previous one may still be there when the click fires.
+  if (Math.hypot(e.clientX - pressX, e.clientY - pressY) > 4) return;
+  e.preventDefault();
+  window.open(url, '_blank');
 });
 
 // Floating "copy" button shown over the hovered code block.
